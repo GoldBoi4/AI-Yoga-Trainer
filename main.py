@@ -1,42 +1,49 @@
 import cv2
-import mediapipe as mp
+from pose_estimation import PoseEstimationModel
 
-mp_pose = mp.solutions.pose
-mp_drawing = mp.solutions.drawing_utils
+# Initialize the pose estimation model
+pose_model = PoseEstimationModel()
 
-# Load the image
-image = cv2.imread("Tree_Pose.jpg")
+# Initialize the camera
+camera = cv2.VideoCapture(0)
 
-with mp_pose.Pose(min_detection_confidence=0.5, min_tracking_confidence=0.5) as pose:
-    # Convert image to RGB
-    image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-    image_rgb.flags.writeable = False
+# Define a function to get feedback on the yoga pose
+def get_pose_feedback(detected_pose, ideal_pose):
+    # Compare detected_pose with the ideal_pose
+    # This function should be implemented with the logic 
+    # to compare the poses and return feedback
+    feedback = 'Adjust your pose'
+    return feedback
 
-    # Process pose detection
-    results = pose.process(image_rgb)
+# Define a function to show the camera feed and feedback
+def show_camera_feed_with_feedback():
+    while True:
+        # Capture frame-by-frame
+        ret, frame = camera.read()
+        if not ret:
+            break
 
-    # Convert image back to BGR
-    image_rgb.flags.writeable = True
-    image_bgr = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2BGR)
-
-    # Print pose landmarks for the specified points
-    if results.pose_landmarks is not None:
-        pose_landmarks = results.pose_landmarks.landmark
-        for landmark in [mp_pose.PoseLandmark.LEFT_SHOULDER, mp_pose.PoseLandmark.LEFT_ELBOW,
-                         mp_pose.PoseLandmark.LEFT_WRIST, mp_pose.PoseLandmark.RIGHT_SHOULDER,
-                         mp_pose.PoseLandmark.RIGHT_ELBOW, mp_pose.PoseLandmark.RIGHT_WRIST,
-                         mp_pose.PoseLandmark.LEFT_ANKLE, mp_pose.PoseLandmark.LEFT_KNEE, 
-                         mp_pose.PoseLandmark.RIGHT_KNEE, mp_pose.PoseLandmark.RIGHT_ANKLE,
-                         mp_pose.PoseLandmark.RIGHT_HIP, mp_pose.PoseLandmark.LEFT_HIP]:
-            landmark_point = pose_landmarks[landmark.value]
-            print(f"{landmark.name}: ({landmark_point.x}, {landmark_point.y}, {landmark_point.z if hasattr(landmark_point, 'z') else None})")
-
-        # Draw pose landmarks if detected
-        mp_drawing.draw_landmarks(image_bgr, results.pose_landmarks, mp_pose.POSE_CONNECTIONS,
-                                   mp_drawing.DrawingSpec(color=(245,117,66), thickness=2, circle_radius=2), 
-                                   mp_drawing.DrawingSpec(color=(245,66,230), thickness=2, circle_radius=2))
+        # Perform pose estimation
+        detected_pose = pose_model.estimate_pose(frame)
         
-        # Display the image
-        cv2.imshow('Mediapipe Feed', image_bgr)
-        cv2.waitKey(0)
-        cv2.destroyAllWindows()
+        # Get the ideal pose from your yoga pose database based on what pose the user should be doing
+        ideal_pose = get_ideal_pose_for_current_exercise()
+
+        # Get feedback based on the current detected pose and the ideal pose
+        feedback = get_pose_feedback(detected_pose, ideal_pose)
+
+        # Display the feedback on the screen or use text-to-speech
+        # Display the resulting frame
+        cv2.putText(frame, feedback, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+        cv2.imshow('Yoga Trainer', frame)
+        
+        # Break the loop when 'q' is pressed
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            break
+
+# When everything is done, release the capture
+camera.release()
+cv2.destroyAllWindows()
+
+# Call the function to start the camera feed with feedback
+show_camera_feed_with_feedback()
