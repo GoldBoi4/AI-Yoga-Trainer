@@ -83,7 +83,7 @@ class YogaTrainer:
 
 def main():
     cap = cv2.VideoCapture(0)
-    model_path = "model.h5"  # Path to your pre-trained model
+    model_path = "model.h5"  
     yoga_trainer = YogaTrainer(model_path)
 
     while True:
